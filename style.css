@@ -1,0 +1,76 @@
+/* Base body */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    color: white;
+    text-align: center;
+    overflow-x: hidden;
+
+    /* Background: purple galaxy */
+    background: url('/mnt/data/a_digital_screenshot_of_a_chat_application_showcas.png') repeat;
+    background-size: cover;
+    animation: drift 120s linear infinite; /* slow movement */
+}
+
+/* Drift animation */
+@keyframes drift {
+    0% { background-position: 0 0; }
+    100% { background-position: 2000px 1000px; } /* moves slowly diagonally */
+}
+
+/* Inputs */
+input {
+    padding: 8px;
+    margin: 5px;
+    width: 200px;
+    border-radius: 5px;
+    border: 1px solid #bb99ff;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+}
+
+/* Buttons */
+button {
+    padding: 8px 12px;
+    margin: 5px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    background: #5c00ff;
+    color: #fff;
+    transition: 0.2s;
+}
+button:hover {
+    background: #9a66ff;
+}
+
+/* Chat messages */
+#messages {
+    list-style: none;
+    padding: 10px;
+    max-height: 300px;
+    overflow-y: scroll;
+    margin: 10px auto;
+    width: 50%;
+    text-align: left;
+    border: 1px solid #5c00ff;
+    border-radius: 10px;
+    background: rgba(20,0,30,0.8);
+}
+
+/* Individual message glow */
+#messages li {
+    margin: 5px 0;
+    padding: 5px;
+    background: rgba(50,0,80,0.4);
+    border-radius: 5px;
+    text-shadow: 0 0 5px #d6b3ff;
+}
+
+/* Login/Chat sections */
+#loginDiv, #chatDiv {
+    margin-top: 50px;
+    position: relative;
+    z-index: 1;
+}

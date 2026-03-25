@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>The Unsaid</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loginDiv">
+  <h2>Login / Signup</h2>
+  <input type="text" id="username" placeholder="Username">
+  <button onclick="randomUsername()">Random Username</button>
+  <input type="password" id="password" placeholder="Password">
+  <button onclick="signup()">Sign Up</button>
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="chatDiv" style="display:none;">
+  <h2>The Unsaid - Global Chat</h2>
+  <div id="userInfo"></div>
+  <ul id="messages"></ul>
+  <input id="input" placeholder="Type message..." />
+  <button onclick="sendMessage()">Send</button>
+  <h3>Block User</h3>
+  <input id="blockUserInput" placeholder="Username to block">
+  <button onclick="blockUser()">Block</button>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

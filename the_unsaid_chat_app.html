@@ -1,0 +1,866 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body-wrap {
+    display: block;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 600px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #app {
+    min-height: 600px;
+    position: relative;
+    overflow: hidden;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+  }
+
+  #galaxy-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  .panel {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 600px;
+    padding: 24px 16px;
+  }
+
+  .glass {
+    background: rgba(20, 0, 45, 0.78);
+    border: 1px solid rgba(180, 120, 255, 0.25);
+    border-radius: 18px;
+    padding: 32px 28px;
+    width: 100%;
+    max-width: 400px;
+    backdrop-filter: blur(2px);
+  }
+
+  .app-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 4px;
+    background: linear-gradient(135deg, #c084fc, #818cf8, #e879f9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .app-sub {
+    text-align: center;
+    font-size: 12px;
+    color: rgba(200, 170, 255, 0.6);
+    margin-bottom: 24px;
+    letter-spacing: 1px;
+  }
+
+  .tab-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(150, 100, 255, 0.3);
+    background: transparent;
+    color: rgba(200, 170, 255, 0.6);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: rgba(120, 60, 220, 0.4);
+    color: #e0c8ff;
+    border-color: rgba(180, 120, 255, 0.6);
+  }
+
+  .inp {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(150, 100, 255, 0.35);
+    background: rgba(30, 0, 60, 0.6);
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border 0.2s;
+  }
+
+  .inp:focus { border-color: rgba(180, 120, 255, 0.8); }
+  .inp::placeholder { color: rgba(200, 160, 255, 0.4); }
+
+  .btn {
+    width: 100%;
+    padding: 11px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-bottom: 8px;
+  }
+
+  .btn:hover { opacity: 0.88; }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(150, 100, 255, 0.4);
+    color: rgba(200, 160, 255, 0.8);
+  }
+
+  .err { color: #f472b6; font-size: 12px; margin-bottom: 10px; text-align: center; }
+
+  /* Chat UI */
+  #chat-ui {
+    display: none;
+    position: relative;
+    z-index: 2;
+    flex-direction: column;
+    height: 600px;
+  }
+
+  .chat-header {
+    background: rgba(15, 0, 35, 0.9);
+    border-bottom: 1px solid rgba(150, 100, 255, 0.2);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .chat-title-area { display: flex; align-items: center; gap: 10px; }
+
+  .user-badge {
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    border-radius: 20px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .chat-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .sidebar {
+    width: 130px;
+    background: rgba(10, 0, 28, 0.88);
+    border-right: 1px solid rgba(150, 100, 255, 0.15);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    padding: 10px 8px 4px;
+    font-size: 10px;
+    color: rgba(180, 140, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .sidebar-item {
+    padding: 7px 10px;
+    font-size: 12px;
+    color: rgba(200, 170, 255, 0.7);
+    cursor: pointer;
+    border-radius: 6px;
+    margin: 1px 6px;
+    transition: background 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sidebar-item:hover { background: rgba(120, 60, 220, 0.25); }
+  .sidebar-item.active { background: rgba(120, 60, 220, 0.45); color: #e0c8ff; }
+
+  .sidebar-item.dm { font-style: italic; }
+
+  .chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 60, 220, 0.4) transparent;
+  }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 85%;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .msg.mine { align-self: flex-end; }
+  .msg.theirs { align-self: flex-start; }
+
+  .msg-meta {
+    font-size: 10px;
+    color: rgba(180, 140, 255, 0.5);
+    margin-bottom: 2px;
+    padding: 0 6px;
+  }
+
+  .msg.mine .msg-meta { text-align: right; }
+
+  .msg-bubble {
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    word-break: break-word;
+  }
+
+  .msg.mine .msg-bubble {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.7), rgba(147, 51, 234, 0.5));
+    border: 1px solid rgba(180, 120, 255, 0.3);
+    border-bottom-right-radius: 4px;
+    color: #f0e8ff;
+  }
+
+  .msg.theirs .msg-bubble {
+    background: rgba(30, 5, 60, 0.75);
+    border: 1px solid rgba(150, 100, 255, 0.2);
+    border-bottom-left-radius: 4px;
+    color: #ddd4ff;
+  }
+
+  .system-msg {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(180, 140, 255, 0.4);
+    padding: 4px;
+    font-style: italic;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .input-row {
+    padding: 10px 12px;
+    background: rgba(10, 0, 25, 0.88);
+    border-top: 1px solid rgba(150, 100, 255, 0.15);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .chat-inp {
+    flex: 1;
+    padding: 9px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(150, 100, 255, 0.3);
+    background: rgba(30, 0, 60, 0.6);
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+    transition: border 0.2s;
+  }
+
+  .chat-inp:focus { border-color: rgba(180, 120, 255, 0.7); }
+  .chat-inp::placeholder { color: rgba(180, 140, 255, 0.35); }
+
+  .send-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #7c3aed, #9333ea);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.2s;
+  }
+
+  .send-btn:hover { opacity: 0.85; }
+
+  .cooldown-bar {
+    height: 2px;
+    background: linear-gradient(90deg, #7c3aed, #e879f9);
+    transition: width 0.1s;
+    flex-shrink: 0;
+  }
+
+  /* DM modal */
+  .dm-modal {
+    display: none;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 0, 35, 0.97);
+    border: 1px solid rgba(180, 120, 255, 0.4);
+    border-radius: 14px;
+    padding: 20px;
+    width: 90%;
+    max-width: 320px;
+    z-index: 10;
+  }
+
+  .dm-modal h3 { font-size: 15px; margin-bottom: 14px; color: #c084fc; }
+
+  .block-list { font-size: 11px; color: rgba(200, 160, 255, 0.5); margin-top: 8px; min-height: 16px; }
+
+  .logout-btn {
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(180, 100, 255, 0.3);
+    background: transparent;
+    color: rgba(200, 160, 255, 0.6);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .logout-btn:hover { background: rgba(120, 40, 200, 0.3); }
+</style>
+
+<div id="app">
+  <canvas id="galaxy-canvas"></canvas>
+
+  <!-- LOGIN PANEL -->
+  <div class="panel" id="login-panel">
+    <div class="glass">
+      <div class="app-title">THE UNSAID</div>
+      <div class="app-sub">anonymous · private · unfiltered</div>
+
+      <div class="tab-row">
+        <button class="tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+        <button class="tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+
+      <input class="inp" id="auth-user" placeholder="Username" maxlength="24" autocomplete="off" />
+      <input class="inp" id="auth-pass" placeholder="Password" type="password" maxlength="40" autocomplete="off" />
+      <div class="err" id="auth-err"></div>
+
+      <button class="btn" id="auth-action-btn" onclick="doAuth()">Login</button>
+      <button class="btn btn-ghost" onclick="randomUsername()">✦ Random Username</button>
+    </div>
+  </div>
+
+  <!-- CHAT UI -->
+  <div id="chat-ui" style="display:none; flex-direction:column; height:600px;">
+    <div class="chat-header">
+      <div class="chat-title-area">
+        <div class="app-title" style="font-size:16px; margin:0;">THE UNSAID</div>
+        <span id="current-room-label" style="font-size:12px; color:rgba(180,140,255,0.6);"># general</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="user-badge" id="header-username"></div>
+        <button class="logout-btn" onclick="doLogout()">logout</button>
+      </div>
+    </div>
+
+    <div style="display:flex; flex:1; overflow:hidden; min-height:0;">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div class="sidebar-section">Rooms</div>
+        <div class="sidebar-item active" id="room-general" onclick="switchRoom('general')">
+          # general
+        </div>
+        <div class="sidebar-item" style="opacity:0.45; font-size:11px; padding:5px 10px; cursor:default;">
+          + verify phone for more
+        </div>
+
+        <div class="sidebar-section" style="margin-top:8px;">Direct</div>
+        <div id="dm-list"></div>
+        <div class="sidebar-item" onclick="openDMModal()" style="color:rgba(200,160,255,0.5); font-size:11px;">
+          + new DM
+        </div>
+
+        <div style="flex:1;"></div>
+        <div style="padding: 8px 6px;">
+          <div class="sidebar-item" onclick="openBlockModal()" style="font-size:11px; color:rgba(200,140,255,0.5);">
+            ✕ block user
+          </div>
+        </div>
+      </div>
+
+      <!-- Main chat -->
+      <div class="chat-main">
+        <div class="messages-area" id="messages-area"></div>
+        <div class="cooldown-bar" id="cooldown-bar" style="width:0%;"></div>
+        <div class="input-row">
+          <input class="chat-inp" id="chat-inp" placeholder="Message..." maxlength="500"
+            onkeydown="if(event.key==='Enter')sendMsg()" />
+          <button class="send-btn" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DM modal -->
+    <div class="dm-modal" id="dm-modal">
+      <h3>Start a direct message</h3>
+      <input class="inp" id="dm-target" placeholder="Enter username..." maxlength="24" />
+      <div class="err" id="dm-err"></div>
+      <button class="btn" onclick="startDM()">Open Chat</button>
+      <button class="btn btn-ghost" onclick="closeDMModal()">Cancel</button>
+    </div>
+
+    <!-- Block modal -->
+    <div class="dm-modal" id="block-modal">
+      <h3>Block a user</h3>
+      <input class="inp" id="block-target" placeholder="Enter username to block..." maxlength="24" />
+      <div class="err" id="block-err"></div>
+      <button class="btn" onclick="doBlock()" style="background:linear-gradient(135deg,#7f1d1d,#991b1b);">Block</button>
+      <button class="btn btn-ghost" onclick="closeBlockModal()">Cancel</button>
+      <div class="block-list" id="block-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NAMES = ["Shadow","Echo","Nova","Blaze","Cipher","Vortex","Raven","Mirage","Specter","Phantom","Flux","Apex","Nox","Aura","Jinx","Sage","Dusk","Lynx","Zeon","Pixel"];
+const ADJECTIVES = ["Dark","Silent","Cosmic","Lost","Hollow","Neon","Void","Stellar","Astral","Ghost"];
+
+let users = [];
+let currentUser = null;
+let currentRoom = "general";
+let roomMessages = { general: [] };
+let blockedUsers = [];
+let lastMsgTime = 0;
+const COOLDOWN = 2200;
+let cooldownTimer = null;
+let onlineUsersMap = {};
+let activeTab = "login";
+
+function randomUsername() {
+  const u = document.getElementById("auth-user");
+  const a = ADJECTIVES[Math.floor(Math.random()*ADJECTIVES.length)];
+  const n = NAMES[Math.floor(Math.random()*NAMES.length)];
+  u.value = a + n + Math.floor(Math.random()*99+1);
+}
+
+function switchTab(t) {
+  activeTab = t;
+  document.getElementById("tab-login").classList.toggle("active", t==="login");
+  document.getElementById("tab-signup").classList.toggle("active", t==="signup");
+  document.getElementById("auth-action-btn").textContent = t==="login" ? "Login" : "Create Account";
+  document.getElementById("auth-err").textContent = "";
+}
+
+function doAuth() {
+  const u = document.getElementById("auth-user").value.trim();
+  const p = document.getElementById("auth-pass").value;
+  const err = document.getElementById("auth-err");
+  if(!u || !p) { err.textContent = "Fill in both fields."; return; }
+  if(u.length < 2) { err.textContent = "Username too short."; return; }
+  if(p.length < 4) { err.textContent = "Password needs 4+ characters."; return; }
+
+  if(activeTab === "signup") {
+    if(users.find(x=>x.username.toLowerCase()===u.toLowerCase())) {
+      err.textContent = "Username taken."; return;
+    }
+    users.push({ username: u, password: p, phoneVerified: false });
+    err.textContent = "";
+    switchTab("login");
+    document.getElementById("auth-user").value = u;
+    document.getElementById("auth-err").textContent = "";
+    addSystemMsg("general", u + " joined the void.");
+    err.style.color = "#a78bfa";
+    err.textContent = "Account created! Now login.";
+    return;
+  }
+
+  const found = users.find(x=>x.username.toLowerCase()===u.toLowerCase() && x.password===p);
+  if(!found) { err.textContent = "Wrong username or password."; return; }
+  currentUser = found;
+  onlineUsersMap[found.username] = true;
+  launchChat();
+}
+
+function doLogout() {
+  if(currentUser) {
+    addSystemMsg(currentRoom, currentUser.username + " left the void.");
+    delete onlineUsersMap[currentUser.username];
+  }
+  currentUser = null;
+  currentRoom = "general";
+  document.getElementById("chat-ui").style.display = "none";
+  document.getElementById("login-panel").style.display = "flex";
+  document.getElementById("auth-pass").value = "";
+  document.getElementById("auth-err").textContent = "";
+}
+
+function launchChat() {
+  document.getElementById("login-panel").style.display = "none";
+  const cu = document.getElementById("chat-ui");
+  cu.style.display = "flex";
+  document.getElementById("header-username").textContent = currentUser.username;
+  currentRoom = "general";
+  addSystemMsg("general", currentUser.username + " entered the void.");
+  renderMessages();
+  renderDMList();
+  updateRoomHighlight();
+  document.getElementById("chat-inp").focus();
+}
+
+function addSystemMsg(room, text) {
+  if(!roomMessages[room]) roomMessages[room] = [];
+  roomMessages[room].push({ type:"system", text, ts: Date.now() });
+}
+
+function sendMsg() {
+  const inp = document.getElementById("chat-inp");
+  const text = inp.value.trim();
+  if(!text) return;
+
+  const now = Date.now();
+  const diff = now - lastMsgTime;
+  if(diff < COOLDOWN) {
+    triggerCooldownUI(COOLDOWN - diff);
+    return;
+  }
+
+  if(!roomMessages[currentRoom]) roomMessages[currentRoom] = [];
+  roomMessages[currentRoom].push({
+    type: "message",
+    from: currentUser.username,
+    text,
+    ts: now
+  });
+
+  lastMsgTime = now;
+  triggerCooldownUI(COOLDOWN);
+  inp.value = "";
+  renderMessages();
+  scrollBottom();
+}
+
+function triggerCooldownUI(duration) {
+  const bar = document.getElementById("cooldown-bar");
+  bar.style.width = "100%";
+  bar.style.transition = "none";
+  setTimeout(() => {
+    bar.style.transition = `width ${duration}ms linear`;
+    bar.style.width = "0%";
+  }, 30);
+}
+
+function renderMessages() {
+  const area = document.getElementById("messages-area");
+  const msgs = roomMessages[currentRoom] || [];
+  area.innerHTML = "";
+
+  if(msgs.length === 0) {
+    area.innerHTML = `<div class="system-msg">No messages yet. Break the silence.</div>`;
+    return;
+  }
+
+  msgs.forEach(m => {
+    if(m.type === "system") {
+      const d = document.createElement("div");
+      d.className = "system-msg";
+      d.textContent = m.text;
+      area.appendChild(d);
+      return;
+    }
+    if(blockedUsers.includes(m.from)) return;
+
+    const isMine = m.from === currentUser.username;
+    const wrap = document.createElement("div");
+    wrap.className = "msg " + (isMine ? "mine" : "theirs");
+
+    const meta = document.createElement("div");
+    meta.className = "msg-meta";
+    meta.textContent = m.from + " · " + fmtTime(m.ts);
+
+    const bubble = document.createElement("div");
+    bubble.className = "msg-bubble";
+    bubble.textContent = m.text;
+
+    if(isMine) {
+      wrap.appendChild(bubble);
+      wrap.appendChild(meta);
+    } else {
+      wrap.appendChild(meta);
+      wrap.appendChild(bubble);
+    }
+    area.appendChild(wrap);
+  });
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2,"0") + ":" + d.getMinutes().toString().padStart(2,"0");
+}
+
+function scrollBottom() {
+  const area = document.getElementById("messages-area");
+  area.scrollTop = area.scrollHeight;
+}
+
+function switchRoom(room) {
+  currentRoom = room;
+  document.getElementById("current-room-label").textContent = room.startsWith("dm_") ? "@ " + getRoomDisplayName(room) : "# " + room;
+  renderMessages();
+  scrollBottom();
+  updateRoomHighlight();
+  closeDMModal();
+  closeBlockModal();
+}
+
+function getRoomDisplayName(room) {
+  if(!room.startsWith("dm_")) return room;
+  const parts = room.replace("dm_","").split("__");
+  return parts.find(p => p !== currentUser.username) || room;
+}
+
+function updateRoomHighlight() {
+  document.querySelectorAll(".sidebar-item").forEach(el => el.classList.remove("active"));
+  const gen = document.getElementById("room-general");
+  if(currentRoom === "general" && gen) gen.classList.add("active");
+  document.querySelectorAll(".dm-item").forEach(el => {
+    if(el.dataset.room === currentRoom) el.classList.add("active");
+  });
+}
+
+function openDMModal() {
+  document.getElementById("dm-modal").style.display = "block";
+  document.getElementById("dm-target").value = "";
+  document.getElementById("dm-err").textContent = "";
+  document.getElementById("dm-target").focus();
+}
+
+function closeDMModal() {
+  document.getElementById("dm-modal").style.display = "none";
+}
+
+function startDM() {
+  const target = document.getElementById("dm-target").value.trim();
+  const err = document.getElementById("dm-err");
+  if(!target) { err.textContent = "Enter a username."; return; }
+  if(target.toLowerCase() === currentUser.username.toLowerCase()) {
+    err.textContent = "Can't DM yourself."; return;
+  }
+  const targetUser = users.find(u=>u.username.toLowerCase()===target.toLowerCase());
+  if(!targetUser) { err.textContent = "User not found."; return; }
+
+  const roomKey = "dm_" + [currentUser.username, targetUser.username].sort().map(u=>""+u).join("__");
+  if(!roomMessages[roomKey]) {
+    roomMessages[roomKey] = [];
+    addSystemMsg(roomKey, "Private conversation started. End-to-end encrypted. 🔒");
+  }
+  addDMToSidebar(targetUser.username, roomKey);
+  switchRoom(roomKey);
+}
+
+function addDMToSidebar(name, roomKey) {
+  const existing = document.querySelector(`.dm-item[data-room="${roomKey}"]`);
+  if(existing) return;
+  const list = document.getElementById("dm-list");
+  const el = document.createElement("div");
+  el.className = "sidebar-item dm dm-item";
+  el.dataset.room = roomKey;
+  el.textContent = "@ " + name;
+  el.onclick = () => switchRoom(roomKey);
+  list.appendChild(el);
+}
+
+function renderDMList() {
+  document.getElementById("dm-list").innerHTML = "";
+}
+
+function openBlockModal() {
+  document.getElementById("block-modal").style.display = "block";
+  document.getElementById("block-target").value = "";
+  document.getElementById("block-err").textContent = "";
+  renderBlockList();
+}
+
+function closeBlockModal() {
+  document.getElementById("block-modal").style.display = "none";
+}
+
+function doBlock() {
+  const target = document.getElementById("block-target").value.trim();
+  const err = document.getElementById("block-err");
+  if(!target) { err.textContent = "Enter a username."; return; }
+  if(target.toLowerCase() === currentUser.username.toLowerCase()) {
+    err.textContent = "Can't block yourself."; return;
+  }
+  if(blockedUsers.find(b=>b.toLowerCase()===target.toLowerCase())) {
+    err.textContent = "Already blocked."; return;
+  }
+  blockedUsers.push(target);
+  err.style.color = "#a78bfa";
+  err.textContent = target + " blocked.";
+  renderBlockList();
+  renderMessages();
+}
+
+function renderBlockList() {
+  const el = document.getElementById("block-list");
+  if(blockedUsers.length === 0) { el.textContent = ""; return; }
+  el.textContent = "Blocked: " + blockedUsers.join(", ");
+}
+
+// Seed some demo users and messages
+users.push({ username: "Nox S", password: "password", phoneVerified: false });
+users.push({ username: "ShadowEcho77", password: "demo", phoneVerified: false });
+users.push({ username: "VoidSpecter", password: "demo", phoneVerified: false });
+
+roomMessages.general.push(
+  { type: "system", text: "Welcome to The Unsaid. No rules, no names, just words.", ts: Date.now() - 120000 },
+  { type: "message", from: "ShadowEcho77", text: "anyone here?", ts: Date.now() - 90000 },
+  { type: "message", from: "VoidSpecter", text: "always", ts: Date.now() - 60000 },
+  { type: "message", from: "ShadowEcho77", text: "this place feels different", ts: Date.now() - 30000 }
+);
+
+// Galaxy canvas animation
+const canvas = document.getElementById("galaxy-canvas");
+const ctx = canvas.getContext("2d");
+let stars = [];
+let nebulaClouds = [];
+let W, H;
+
+function resize() {
+  W = canvas.width = canvas.offsetWidth;
+  H = canvas.height = canvas.offsetHeight;
+}
+
+function mkStars() {
+  stars = [];
+  for(let i=0;i<280;i++) {
+    stars.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*1.4+0.2,
+      opacity: Math.random()*0.8+0.2,
+      twinkleSpeed: Math.random()*0.02+0.005,
+      twinklePhase: Math.random()*Math.PI*2,
+      vx: (Math.random()-0.5)*0.08,
+      vy: (Math.random()-0.5)*0.04
+    });
+  }
+  nebulaClouds = [];
+  for(let i=0;i<5;i++) {
+    nebulaClouds.push({
+      x: Math.random()*W, y: Math.random()*H,
+      rx: 80+Math.random()*140, ry: 60+Math.random()*100,
+      color: i%2===0 ? "60,0,120" : "100,0,180",
+      opacity: 0.04+Math.random()*0.06,
+      vx: (Math.random()-0.5)*0.06, vy: (Math.random()-0.5)*0.04
+    });
+  }
+}
+
+let t = 0;
+function draw() {
+  ctx.clearRect(0,0,W,H);
+
+  // Deep purple background
+  const grad = ctx.createRadialGradient(W*0.4,H*0.35,0,W*0.5,H*0.5,Math.max(W,H)*0.8);
+  grad.addColorStop(0,"#1a0038");
+  grad.addColorStop(0.4,"#0d0025");
+  grad.addColorStop(1,"#05000f");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  // Nebula clouds
+  nebulaClouds.forEach(c => {
+    c.x += c.vx; c.y += c.vy;
+    if(c.x < -c.rx*2) c.x = W+c.rx;
+    if(c.x > W+c.rx*2) c.x = -c.rx;
+    if(c.y < -c.ry*2) c.y = H+c.ry;
+    if(c.y > H+c.ry*2) c.y = -c.ry;
+    const g = ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.rx);
+    g.addColorStop(0,`rgba(${c.color},${c.opacity})`);
+    g.addColorStop(1,`rgba(${c.color},0)`);
+    ctx.save();
+    ctx.scale(1, c.ry/c.rx);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y*(c.rx/c.ry), c.rx, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Stars
+  t += 0.012;
+  stars.forEach(s => {
+    s.x += s.vx; s.y += s.vy;
+    if(s.x<0) s.x=W; if(s.x>W) s.x=0;
+    if(s.y<0) s.y=H; if(s.y>H) s.y=0;
+    const tw = s.opacity * (0.6 + 0.4*Math.sin(t*s.twinkleSpeed*80 + s.twinklePhase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    if(s.r > 1.0) {
+      ctx.fillStyle = `rgba(220,180,255,${tw})`;
+    } else {
+      ctx.fillStyle = `rgba(200,160,255,${tw*0.8})`;
+    }
+    ctx.fill();
+    // Sparkle for bright stars
+    if(s.r > 1.1 && tw > 0.6) {
+      ctx.strokeStyle = `rgba(220,180,255,${tw*0.3})`;
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x-s.r*3, s.y); ctx.lineTo(s.x+s.r*3, s.y);
+      ctx.moveTo(s.x, s.y-s.r*3); ctx.lineTo(s.x, s.y+s.r*3);
+      ctx.stroke();
+    }
+  });
+
+  // Shooting star (occasional)
+  if(Math.sin(t*0.3)*Math.cos(t*0.7) > 0.97) {
+    const sx = Math.random()*W*0.6+W*0.1;
+    const sy = Math.random()*H*0.3;
+    ctx.strokeStyle = "rgba(220,180,255,0.7)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx+60, sy+20);
+    ctx.stroke();
+  }
+
+  requestAnimationFrame(draw);
+}
+
+resize();
+mkStars();
+draw();
+
+const ro = new ResizeObserver(() => { resize(); mkStars(); });
+ro.observe(canvas);
+</script>

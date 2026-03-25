@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Unsaid</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;400;500;600;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #app { min-height: 600px; position: relative; overflow: hidden; font-family: 'Outfit', sans-serif; color: #fff; }
+  #galaxy-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+  .panel { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 600px; padding: 24px 16px; }
+  .glass { background: rgba(12,0,30,0.82); border: 1px solid rgba(180,120,255,0.22); border-radius: 20px; padding: 34px 30px; width: 100%; max-width: 400px; backdrop-filter: blur(14px); box-shadow: 0 8px 48px rgba(100,0,200,0.18), inset 0 1px 0 rgba(255,255,255,0.05); }
+  .app-title { font-family: 'Space Mono', monospace; font-size: 26px; font-weight: 700; letter-spacing: 4px; text-align: center; margin-bottom: 4px; background: linear-gradient(135deg,#c084fc,#818cf8,#e879f9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .app-sub { text-align: center; font-size: 11px; color: rgba(200,170,255,0.5); margin-bottom: 26px; letter-spacing: 2px; font-family: 'Space Mono', monospace; }
+  .tab-row { display: flex; gap: 6px; margin-bottom: 22px; background: rgba(255,255,255,0.04); border-radius: 10px; padding: 3px; }
+  .tab { flex: 1; padding: 8px; border-radius: 8px; border: none; background: transparent; color: rgba(200,170,255,0.5); cursor: pointer; font-size: 13px; font-family: 'Outfit', sans-serif; font-weight: 500; transition: all 0.2s; }
+  .tab.active { background: rgba(120,60,220,0.45); color: #e0c8ff; box-shadow: 0 1px 6px rgba(120,60,220,0.3); }
+  .inp { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(150,100,255,0.28); background: rgba(20,0,50,0.55); color: #fff; font-size: 14px; font-family: 'Outfit', sans-serif; margin-bottom: 12px; outline: none; transition: border 0.2s, box-shadow 0.2s; }
+  .inp:focus { border-color: rgba(180,120,255,0.7); box-shadow: 0 0 0 3px rgba(120,60,220,0.12); }
+  .inp::placeholder { color: rgba(200,160,255,0.35); }
+  .btn { width: 100%; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(135deg,#7c3aed,#9333ea); color: #fff; font-size: 14px; font-weight: 600; font-family: 'Outfit', sans-serif; cursor: pointer; transition: opacity 0.2s, transform 0.1s, box-shadow 0.2s; margin-bottom: 8px; box-shadow: 0 2px 14px rgba(120,60,220,0.3); }
+  .btn:hover { opacity: 0.88; box-shadow: 0 4px 20px rgba(120,60,220,0.45); }
+  .btn:active { transform: scale(0.98); }
+  .btn-ghost { background: transparent; border: 1px solid rgba(150,100,255,0.35); color: rgba(200,160,255,0.75); box-shadow: none; }
+  .btn-ghost:hover { box-shadow: none; background: rgba(120,60,220,0.1); }
+  .err { color: #f472b6; font-size: 12px; margin-bottom: 10px; text-align: center; font-family: 'Space Mono', monospace; min-height: 18px; }
+  #chat-ui { display: none; position: relative; z-index: 2; flex-direction: column; height: 600px; }
+  .chat-header { background: rgba(10,0,26,0.92); border-bottom: 1px solid rgba(150,100,255,0.15); padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; backdrop-filter: blur(8px); }
+  .chat-title-area { display: flex; align-items: center; gap: 10px; }
+  .user-badge { background: linear-gradient(135deg,#7c3aed,#9333ea); border-radius: 20px; padding: 3px 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; font-family: 'Space Mono', monospace; }
+  .sidebar { width: 138px; background: rgba(7,0,20,0.9); border-right: 1px solid rgba(150,100,255,0.12); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+  .sidebar-section { padding: 10px 10px 4px; font-size: 9px; color: rgba(180,140,255,0.4); text-transform: uppercase; letter-spacing: 1.5px; font-family: 'Space Mono', monospace; }
+  .sidebar-item { padding: 7px 10px; font-size: 12px; color: rgba(200,170,255,0.65); cursor: pointer; border-radius: 6px; margin: 1px 6px; transition: background 0.15s, color 0.15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .sidebar-item:hover { background: rgba(120,60,220,0.2); color: #d4b8ff; }
+  .sidebar-item.active { background: rgba(120,60,220,0.4); color: #e0c8ff; }
+  .sidebar-item.dm { font-style: italic; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; transition: background 0.4s; }
+  .status-dot.online { background: #34d399; box-shadow: 0 0 5px #34d39966; }
+  .status-dot.offline { background: rgba(200,170,255,0.2); }
+  .chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .messages-area { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 5px; scrollbar-width: thin; scrollbar-color: rgba(120,60,220,0.35) transparent; }
+  .msg { display: flex; flex-direction: column; max-width: 82%; animation: fadeUp 0.22s ease; }
+  .msg.mine { align-self: flex-end; }
+  .msg.theirs { align-self: flex-start; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  .msg-meta { font-size: 10px; color: rgba(180,140,255,0.45); margin-bottom: 3px; padding: 0 6px; font-family: 'Space Mono', monospace; }
+  .msg.mine .msg-meta { text-align: right; }
+  .msg-bubble { padding: 8px 13px; border-radius: 16px; font-size: 13px; line-height: 1.5; word-break: break-word; }
+  .msg.mine .msg-bubble { background: linear-gradient(135deg,rgba(124,58,237,0.65),rgba(147,51,234,0.45)); border: 1px solid rgba(180,120,255,0.28); border-bottom-right-radius: 4px; color: #f0e8ff; }
+  .msg.theirs .msg-bubble { background: rgba(22,4,50,0.78); border: 1px solid rgba(150,100,255,0.18); border-bottom-left-radius: 4px; color: #ddd4ff; }
+  .system-msg { text-align: center; font-size: 10px; color: rgba(180,140,255,0.35); padding: 5px; font-style: italic; font-family: 'Space Mono', monospace; }
+  .input-row { padding: 10px 12px; background: rgba(8,0,20,0.9); border-top: 1px solid rgba(150,100,255,0.12); display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  .chat-inp { flex: 1; padding: 9px 14px; border-radius: 22px; border: 1px solid rgba(150,100,255,0.28); background: rgba(18,0,44,0.65); color: #fff; font-size: 13px; font-family: 'Outfit', sans-serif; outline: none; transition: border 0.2s, box-shadow 0.2s; }
+  .chat-inp:focus { border-color: rgba(180,120,255,0.65); box-shadow: 0 0 0 3px rgba(120,60,220,0.1); }
+  .chat-inp::placeholder { color: rgba(180,140,255,0.3); }
+  .send-btn { width: 36px; height: 36px; border-radius: 50%; border: none; background: linear-gradient(135deg,#7c3aed,#9333ea); color: #fff; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.2s, transform 0.15s; box-shadow: 0 2px 10px rgba(120,60,220,0.35); }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:active { transform: scale(0.93); }
+  .cooldown-bar { height: 2px; background: linear-gradient(90deg,#7c3aed,#e879f9); flex-shrink: 0; }
+  .dm-modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(10,0,28,0.97); border: 1px solid rgba(180,120,255,0.35); border-radius: 16px; padding: 22px; width: 90%; max-width: 300px; z-index: 10; backdrop-filter: blur(20px); box-shadow: 0 8px 48px rgba(80,0,180,0.35); }
+  .dm-modal h3 { font-size: 14px; margin-bottom: 14px; color: #c084fc; font-family: 'Space Mono', monospace; letter-spacing: 0.5px; }
+  .block-list { font-size: 11px; color: rgba(200,160,255,0.45); margin-top: 8px; min-height: 16px; font-family: 'Space Mono', monospace; }
+  .logout-btn { padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(180,100,255,0.25); background: transparent; color: rgba(200,160,255,0.55); font-size: 11px; font-family: 'Space Mono', monospace; cursor: pointer; transition: all 0.2s; }
+  .logout-btn:hover { background: rgba(120,40,200,0.25); color: rgba(220,180,255,0.8); }
+  .loading-overlay { position: absolute; inset: 0; background: rgba(5,0,15,0.85); z-index: 20; display: flex; align-items: center; justify-content: center; font-family: 'Space Mono', monospace; font-size: 13px; color: rgba(200,160,255,0.6); letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="galaxy-canvas"></canvas>
+
+  <div id="loading-overlay" class="loading-overlay">connecting to the void...</div>
+
+  <!-- LOGIN -->
+  <div class="panel" id="login-panel" style="display:none;">
+    <div class="glass">
+      <div class="app-title">THE UNSAID</div>
+      <div class="app-sub">anonymous · private · unfiltered</div>
+      <div class="tab-row">
+        <button class="tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+        <button class="tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+      <input class="inp" id="auth-user" placeholder="Username" maxlength="24" autocomplete="off" />
+      <input class="inp" id="auth-pass" placeholder="Password" type="password" maxlength="40" autocomplete="off" />
+      <div class="err" id="auth-err"></div>
+      <button class="btn" id="auth-action-btn" onclick="doAuth()">Login</button>
+      <button class="btn btn-ghost" onclick="randomUsername()">✦ Random Username</button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat-ui" style="display:none; flex-direction:column; height:600px;">
+    <div class="chat-header">
+      <div class="chat-title-area">
+        <div class="app-title" style="font-size:15px;margin:0;letter-spacing:3px;">THE UNSAID</div>
+        <span id="current-room-label" style="font-size:11px;color:rgba(180,140,255,0.55);font-family:'Space Mono',monospace;"># general</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="user-badge" id="header-username"></div>
+        <button class="logout-btn" onclick="doLogout()">logout</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex:1;overflow:hidden;min-height:0;">
+      <div class="sidebar">
+        <div class="sidebar-section">Rooms</div>
+        <div class="sidebar-item active" id="room-general" onclick="switchRoom('general')">
+          <span style="width:6px;height:6px;border-radius:50%;background:#a78bfa;flex-shrink:0;"></span>
+          # general
+        </div>
+        <div class="sidebar-section" style="margin-top:6px;">Direct</div>
+        <div id="dm-list"></div>
+        <div class="sidebar-item" onclick="openDMModal()" style="color:rgba(180,140,255,0.45);font-size:11px;font-family:'Space Mono',monospace;">+ new DM</div>
+        <div class="sidebar-section" style="margin-top:6px;">Online</div>
+        <div id="online-list" style="overflow-y:auto;flex:1;padding-bottom:4px;"></div>
+        <div style="padding:6px 6px 8px;">
+          <div class="sidebar-item" onclick="openBlockModal()" style="font-size:10px;color:rgba(200,140,255,0.45);font-family:'Space Mono',monospace;">✕ block user</div>
+        </div>
+      </div>
+
+      <div class="chat-main">
+        <div class="messages-area" id="messages-area"></div>
+        <div class="cooldown-bar" id="cooldown-bar" style="width:0%;"></div>
+        <div class="input-row">
+          <input class="chat-inp" id="chat-inp" placeholder="say something..." maxlength="500" onkeydown="if(event.key==='Enter')sendMsg()" />
+          <button class="send-btn" onclick="sendMsg()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dm-modal" id="dm-modal">
+      <h3>direct message</h3>
+      <input class="inp" id="dm-target" placeholder="Enter username..." maxlength="24" />
+      <div class="err" id="dm-err"></div>
+      <button class="btn" onclick="startDM()">Open Chat</button>
+      <button class="btn btn-ghost" onclick="closeDMModal()">Cancel</button>
+    </div>
+
+    <div class="dm-modal" id="block-modal">
+      <h3>block a user</h3>
+      <input class="inp" id="block-target" placeholder="Enter username to block..." maxlength="24" />
+      <div class="err" id="block-err"></div>
+      <button class="btn" onclick="doBlock()" style="background:linear-gradient(135deg,#7f1d1d,#b91c1c);">Block</button>
+      <button class="btn btn-ghost" onclick="closeBlockModal()">Cancel</button>
+      <div class="block-list" id="block-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── SUPABASE SETUP ───────────────────────────────────────────────────────────
+// REPLACE THESE TWO VALUES WITH YOUR OWN
+const SUPABASE_URL = 'https://ywzmrktxkbagoopcgbxa.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_m4uOKI1F1YszDBB5tWZSyg_JJEPuMVe';
+
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+const NAMES = ["Shadow","Echo","Nova","Blaze","Cipher","Vortex","Raven","Mirage","Specter","Phantom","Flux","Apex","Nox","Aura","Jinx","Sage","Dusk","Lynx","Zeon","Pixel"];
+const ADJECTIVES = ["Dark","Silent","Cosmic","Lost","Hollow","Neon","Void","Stellar","Astral","Ghost"];
+const COOLDOWN = 2200;
+
+let currentUser = null;
+let currentRoom = 'general';
+let blockedUsers = [];
+let lastMsgTime = 0;
+let activeTab = 'login';
+let realtimeSub = null;
+let dmRooms = [];
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load', async () => {
+  startCanvas();
+  // Check if already logged in via localStorage session
+  const saved = localStorage.getItem('unsaid_user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    blockedUsers = JSON.parse(localStorage.getItem('unsaid_blocked') || '[]');
+    dmRooms = JSON.parse(localStorage.getItem('unsaid_dmrooms') || '[]');
+    await launchChat();
+  } else {
+    document.getElementById('loading-overlay').style.display = 'none';
+    document.getElementById('login-panel').style.display = 'flex';
+  }
+});
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+function randomUsername() {
+  const a = ADJECTIVES[Math.floor(Math.random()*ADJECTIVES.length)];
+  const n = NAMES[Math.floor(Math.random()*NAMES.length)];
+  document.getElementById('auth-user').value = a+n+Math.floor(Math.random()*99+1);
+}
+
+function switchTab(t) {
+  activeTab = t;
+  document.getElementById('tab-login').classList.toggle('active', t==='login');
+  document.getElementById('tab-signup').classList.toggle('active', t==='signup');
+  document.getElementById('auth-action-btn').textContent = t==='login' ? 'Login' : 'Create Account';
+  document.getElementById('auth-err').textContent = '';
+}
+
+async function doAuth() {
+  const u = document.getElementById('auth-user').value.trim();
+  const p = document.getElementById('auth-pass').value;
+  const err = document.getElementById('auth-err');
+  err.style.color = '#f472b6';
+  if (!u || !p) { err.textContent = 'Fill in both fields.'; return; }
+  if (u.length < 2) { err.textContent = 'Username too short.'; return; }
+  if (p.length < 4) { err.textContent = 'Password needs 4+ chars.'; return; }
+
+  document.getElementById('auth-action-btn').textContent = '...';
+
+  if (activeTab === 'signup') {
+    // Check username not taken
+    const { data: existing } = await sb.from('users').select('id').eq('username', u).maybeSingle();
+    if (existing) { err.textContent = 'Username taken.'; document.getElementById('auth-action-btn').textContent = 'Create Account'; return; }
+    const { error } = await sb.from('users').insert({ username: u, password: p });
+    if (error) { err.textContent = 'Error creating account.'; document.getElementById('auth-action-btn').textContent = 'Create Account'; return; }
+    // Post join message
+    await sb.from('messages').insert({ room_id: 'general', from_user: 'system', text: u + ' joined the void.', type: 'system' });
+    switchTab('login');
+    document.getElementById('auth-user').value = u;
+    err.style.color = '#a78bfa';
+    err.textContent = 'Account created! Now login.';
+    document.getElementById('auth-action-btn').textContent = 'Login';
+    return;
+  }
+
+  // Login
+  const { data: found } = await sb.from('users').select('*').eq('username', u).eq('password', p).maybeSingle();
+  if (!found) { err.textContent = 'Wrong username or password.'; document.getElementById('auth-action-btn').textContent = 'Login'; return; }
+  currentUser = found;
+  localStorage.setItem('unsaid_user', JSON.stringify(found));
+  blockedUsers = JSON.parse(localStorage.getItem('unsaid_blocked') || '[]');
+  dmRooms = JSON.parse(localStorage.getItem('unsaid_dmrooms') || '[]');
+  await launchChat();
+}
+
+async function doLogout() {
+  await sb.from('messages').insert({ room_id: 'general', from_user: 'system', text: currentUser.username + ' left the void.', type: 'system' });
+  if (realtimeSub) await sb.removeChannel(realtimeSub);
+  currentUser = null;
+  localStorage.removeItem('unsaid_user');
+  document.getElementById('chat-ui').style.display = 'none';
+  document.getElementById('login-panel').style.display = 'flex';
+  document.getElementById('auth-pass').value = '';
+  document.getElementById('auth-err').textContent = '';
+  switchTab('login');
+}
+
+// ─── CHAT ─────────────────────────────────────────────────────────────────────
+async function launchChat() {
+  document.getElementById('loading-overlay').style.display = 'none';
+  document.getElementById('login-panel').style.display = 'none';
+  const cu = document.getElementById('chat-ui');
+  cu.style.display = 'flex';
+  document.getElementById('header-username').textContent = currentUser.username;
+
+  // Restore DM sidebar
+  dmRooms.forEach(({ name, roomKey }) => addDMToSidebar(name, roomKey, false));
+
+  await switchRoom('general');
+  await renderOnlineList();
+  document.getElementById('chat-inp').focus();
+
+  // Post enter message
+  await sb.from('messages').insert({ room_id: 'general', from_user: 'system', text: currentUser.username + ' entered the void.', type: 'system' });
+}
+
+async function switchRoom(room) {
+  currentRoom = room;
+  const label = room.startsWith('dm_') ? '@ ' + getRoomDisplayName(room) : '# ' + room;
+  document.getElementById('current-room-label').textContent = label;
+
+  // Unsubscribe old channel
+  if (realtimeSub) await sb.removeChannel(realtimeSub);
+
+  // Make sure room exists in DB
+  await sb.from('rooms').upsert({ id: room });
+
+  // Load messages
+  await loadMessages();
+  scrollBottom();
+  updateRoomHighlight();
+  closeDMModal();
+  closeBlockModal();
+
+  // Subscribe to new messages in this room
+  realtimeSub = sb.channel('room:' + room)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room_id=eq.' + room }, payload => {
+      appendMessage(payload.new);
+      scrollBottom();
+    })
+    .subscribe();
+}
+
+async function loadMessages() {
+  const area = document.getElementById('messages-area');
+  area.innerHTML = `<div class="system-msg">loading...</div>`;
+  const { data: msgs } = await sb.from('messages').select('*').eq('room_id', currentRoom).order('ts', { ascending: true }).limit(100);
+  area.innerHTML = '';
+  if (!msgs || msgs.length === 0) {
+    area.innerHTML = `<div class="system-msg">no messages yet. break the silence.</div>`;
+    return;
+  }
+  msgs.forEach(m => appendMessage(m));
+}
+
+function appendMessage(m) {
+  const area = document.getElementById('messages-area');
+  // Remove empty state
+  const empty = area.querySelector('.system-msg');
+  if (empty && empty.textContent.includes('no messages')) empty.remove();
+
+  if (m.type === 'system') {
+    const d = document.createElement('div');
+    d.className = 'system-msg';
+    d.textContent = m.text;
+    area.appendChild(d);
+    return;
+  }
+  if (blockedUsers.includes(m.from_user)) return;
+
+  const isMine = m.from_user === currentUser.username;
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + (isMine ? 'mine' : 'theirs');
+
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  meta.textContent = m.from_user + ' · ' + fmtTime(m.ts);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = m.text;
+
+  if (isMine) { wrap.appendChild(bubble); wrap.appendChild(meta); }
+  else { wrap.appendChild(meta); wrap.appendChild(bubble); }
+  area.appendChild(wrap);
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-inp');
+  const text = inp.value.trim();
+  if (!text) return;
+  const now = Date.now();
+  if (now - lastMsgTime < COOLDOWN) { triggerCooldownUI(COOLDOWN - (now - lastMsgTime)); return; }
+  lastMsgTime = now;
+  inp.value = '';
+  triggerCooldownUI(COOLDOWN);
+  await sb.from('messages').insert({ room_id: currentRoom, from_user: currentUser.username, text, type: 'message' });
+}
+
+function triggerCooldownUI(duration) {
+  const bar = document.getElementById('cooldown-bar');
+  bar.style.transition = 'none';
+  bar.style.width = '100%';
+  setTimeout(() => { bar.style.transition = `width ${duration}ms linear`; bar.style.width = '0%'; }, 30);
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+}
+
+function scrollBottom() {
+  const area = document.getElementById('messages-area');
+  area.scrollTop = area.scrollHeight;
+}
+
+function getRoomDisplayName(room) {
+  if (!room.startsWith('dm_')) return room;
+  const parts = room.replace('dm_','').split('__');
+  return parts.find(p => p !== currentUser.username) || room;
+}
+
+function updateRoomHighlight() {
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  const gen = document.getElementById('room-general');
+  if (currentRoom === 'general' && gen) gen.classList.add('active');
+  document.querySelectorAll('.dm-item').forEach(el => {
+    if (el.dataset.room === currentRoom) el.classList.add('active');
+  });
+}
+
+// ─── ONLINE LIST ──────────────────────────────────────────────────────────────
+async function renderOnlineList() {
+  const el = document.getElementById('online-list');
+  const { data: users } = await sb.from('users').select('username').neq('username', currentUser.username);
+  el.innerHTML = '';
+  if (!users || users.length === 0) {
+    el.innerHTML = `<div style="font-size:10px;color:rgba(180,140,255,0.3);padding:5px 10px;font-family:'Space Mono',monospace;">no others yet</div>`;
+    return;
+  }
+  users.forEach(u => {
+    const item = document.createElement('div');
+    item.className = 'sidebar-item';
+    item.style.cssText = 'font-size:11px;padding:5px 10px;cursor:default;';
+    const dot = document.createElement('span');
+    dot.className = 'status-dot offline';
+    dot.id = 'dot-' + u.username;
+    const name = document.createElement('span');
+    name.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;';
+    name.textContent = u.username;
+    item.appendChild(dot); item.appendChild(name);
+    el.appendChild(item);
+  });
+}
+
+// ─── DMs ──────────────────────────────────────────────────────────────────────
+function openDMModal() {
+  document.getElementById('dm-modal').style.display = 'block';
+  document.getElementById('dm-target').value = '';
+  document.getElementById('dm-err').textContent = '';
+  document.getElementById('dm-target').focus();
+}
+function closeDMModal() { document.getElementById('dm-modal').style.display = 'none'; }
+
+async function startDM() {
+  const target = document.getElementById('dm-target').value.trim();
+  const err = document.getElementById('dm-err');
+  if (!target) { err.textContent = 'Enter a username.'; return; }
+  if (target.toLowerCase() === currentUser.username.toLowerCase()) { err.textContent = "Can't DM yourself."; return; }
+  const { data: targetUser } = await sb.from('users').select('username').eq('username', target).maybeSingle();
+  if (!targetUser) { err.textContent = 'User not found.'; return; }
+  const roomKey = 'dm_' + [currentUser.username, targetUser.username].sort().join('__');
+  await sb.from('rooms').upsert({ id: roomKey });
+  const { data: existing } = await sb.from('messages').select('id').eq('room_id', roomKey).limit(1);
+  if (!existing || existing.length === 0) {
+    await sb.from('messages').insert({ room_id: roomKey, from_user: 'system', text: 'Private conversation started. 🔒', type: 'system' });
+  }
+  addDMToSidebar(targetUser.username, roomKey, true);
+  await switchRoom(roomKey);
+}
+
+function addDMToSidebar(name, roomKey, persist) {
+  if (document.querySelector(`.dm-item[data-room="${roomKey}"]`)) return;
+  const list = document.getElementById('dm-list');
+  const el = document.createElement('div');
+  el.className = 'sidebar-item dm dm-item';
+  el.dataset.room = roomKey;
+  const dot = document.createElement('span');
+  dot.className = 'status-dot offline';
+  const label = document.createElement('span');
+  label.style.cssText = 'overflow:hidden;text-overflow:ellipsis;flex:1;';
+  label.textContent = '@ ' + name;
+  el.appendChild(dot); el.appendChild(label);
+  el.onclick = () => switchRoom(roomKey);
+  list.appendChild(el);
+  if (persist) {
+    if (!dmRooms.find(r => r.roomKey === roomKey)) {
+      dmRooms.push({ name, roomKey });
+      localStorage.setItem('unsaid_dmrooms', JSON.stringify(dmRooms));
+    }
+  }
+}
+
+// ─── BLOCKING ─────────────────────────────────────────────────────────────────
+function openBlockModal() {
+  document.getElementById('block-modal').style.display = 'block';
+  document.getElementById('block-target').value = '';
+  document.getElementById('block-err').textContent = '';
+  renderBlockList();
+}
+function closeBlockModal() { document.getElementById('block-modal').style.display = 'none'; }
+
+async function doBlock() {
+  const target = document.getElementById('block-target').value.trim();
+  const err = document.getElementById('block-err');
+  if (!target) { err.textContent = 'Enter a username.'; return; }
+  if (target.toLowerCase() === currentUser.username.toLowerCase()) { err.textContent = "Can't block yourself."; return; }
+  if (blockedUsers.find(b => b.toLowerCase() === target.toLowerCase())) { err.textContent = 'Already blocked.'; return; }
+  blockedUsers.push(target);
+  localStorage.setItem('unsaid_blocked', JSON.stringify(blockedUsers));
+  err.style.color = '#a78bfa';
+  err.textContent = target + ' blocked.';
+  renderBlockList();
+  await loadMessages();
+}
+
+function renderBlockList() {
+  const el = document.getElementById('block-list');
+  el.textContent = blockedUsers.length ? 'blocked: ' + blockedUsers.join(', ') : '';
+}
+
+// ─── CANVAS ───────────────────────────────────────────────────────────────────
+function startCanvas() {
+  const canvas = document.getElementById('galaxy-canvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [], nebulaClouds = [], W, H, t = 0;
+
+  function resize() { W = canvas.width = canvas.offsetWidth; H = canvas.height = canvas.offsetHeight; }
+  function mkStars() {
+    stars = Array.from({length:300}, () => ({ x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.3+0.15, baseOpacity:Math.random()*0.75+0.15, twinkleSpeed:Math.random()*0.008+0.002, twinklePhase:Math.random()*Math.PI*2, vx:(Math.random()-0.5)*0.025, vy:(Math.random()-0.5)*0.015 }));
+    nebulaClouds = Array.from({length:6}, (_, i) => ({ x:Math.random()*W, y:Math.random()*H, rx:100+Math.random()*160, ry:70+Math.random()*110, color:i%3===0?"80,0,160":i%3===1?"40,0,100":"120,20,200", opacity:0.03+Math.random()*0.045, vx:(Math.random()-0.5)*0.018, vy:(Math.random()-0.5)*0.012, pulsePhase:Math.random()*Math.PI*2, pulseSpeed:0.0006+Math.random()*0.0006 }));
+  }
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    const g = ctx.createRadialGradient(W*.38,H*.32,0,W*.5,H*.5,Math.max(W,H)*.85);
+    g.addColorStop(0,"#1c003e"); g.addColorStop(.45,"#0d0022"); g.addColorStop(1,"#04000e");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    nebulaClouds.forEach(c => {
+      c.x+=c.vx; c.y+=c.vy; c.pulsePhase+=c.pulseSpeed;
+      if(c.x<-c.rx*2)c.x=W+c.rx; if(c.x>W+c.rx*2)c.x=-c.rx;
+      if(c.y<-c.ry*2)c.y=H+c.ry; if(c.y>H+c.ry*2)c.y=-c.ry;
+      const op=c.opacity*(0.75+0.25*Math.sin(c.pulsePhase));
+      const ng=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.rx);
+      ng.addColorStop(0,`rgba(${c.color},${op})`); ng.addColorStop(.5,`rgba(${c.color},${op*.4})`); ng.addColorStop(1,`rgba(${c.color},0)`);
+      ctx.save(); ctx.scale(1,c.ry/c.rx); ctx.fillStyle=ng; ctx.beginPath(); ctx.arc(c.x,c.y*(c.rx/c.ry),c.rx,0,Math.PI*2); ctx.fill(); ctx.restore();
+    });
+    t+=0.004;
+    stars.forEach(s => {
+      s.x+=s.vx; s.y+=s.vy;
+      if(s.x<0)s.x=W; if(s.x>W)s.x=0; if(s.y<0)s.y=H; if(s.y>H)s.y=0;
+      const tw=s.baseOpacity*(0.55+0.45*Math.sin(t+s.twinklePhase+t*s.twinkleSpeed*60));
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=s.r>0.9?`rgba(220,180,255,${tw})`:`rgba(180,150,255,${tw*.75})`; ctx.fill();
+      if(s.r>1.05&&tw>0.55){ctx.strokeStyle=`rgba(230,190,255,${tw*.22})`;ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(s.x-s.r*3.5,s.y);ctx.lineTo(s.x+s.r*3.5,s.y);ctx.moveTo(s.x,s.y-s.r*3.5);ctx.lineTo(s.x,s.y+s.r*3.5);ctx.stroke();}
+    });
+    if(Math.sin(t*1.3)*Math.cos(t*.9)>0.985){const sx=Math.random()*W*.65+W*.1,sy=Math.random()*H*.35,len=50+Math.random()*50;const gs=ctx.createLinearGradient(sx,sy,sx+len,sy+len*.32);gs.addColorStop(0,"rgba(240,210,255,0)");gs.addColorStop(.3,"rgba(240,210,255,0.6)");gs.addColorStop(1,"rgba(240,210,255,0)");ctx.strokeStyle=gs;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+len,sy+len*.32);ctx.stroke();}
+    requestAnimationFrame(draw);
+  }
+  resize(); mkStars(); draw();
+  new ResizeObserver(()=>{resize();mkStars();}).observe(canvas);
+}
+</script>
+</body>
+</html>
